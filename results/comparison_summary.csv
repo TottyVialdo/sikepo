@@ -1,0 +1,5 @@
+Metric,KNN,CNN,Difference (CNN-KNN)
+Accuracy,34%,81%,+47%
+Precision,37%,81%,+44%
+Recall,34%,81%,+47%
+F1-Score,33%,81%,+48%

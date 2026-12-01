@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vehicle Vision Studio | Deteksi Kendaraan PyTorch CNN</title>
+  <meta name="description" content="Sistem Klasifikasi dan Deteksi Kendaraan Multi-Kelas Berbasis PyTorch CNN (MobileNetV3) untuk Mobil, Motor, Bus, dan Truk.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-layer-group"></i>
+        </div>
+        <div class="brand-details">
+          <span class="brand-name">VisionStudio <span class="brand-tag">CNN</span></span>
+          <span class="brand-sub">Deteksi Kendaraan &bull; Semester 5 USM</span>
+        </div>
+      </div>
+
+      <!-- Segmented Navigation -->
+      <nav class="nav-segmented" role="tablist">
+        <button class="nav-tab active" data-tab="upload-tab" id="tab-btn-upload" role="tab">
+          <i class="fa-solid fa-image"></i>
+          <span>Upload &amp; Inferensi</span>
+        </button>
+        <button class="nav-tab" data-tab="webcam-tab" id="tab-btn-webcam" role="tab">
+          <i class="fa-solid fa-video"></i>
+          <span>Live Camera</span>
+        </button>
+        <button class="nav-tab" data-tab="metrics-tab" id="tab-btn-metrics" role="tab">
+          <i class="fa-solid fa-chart-column"></i>
+          <span>Evaluasi Model</span>
+        </button>
+      </nav>
+
+      <!-- System Status Bar -->
+      <div class="header-status">
+        <div class="status-badge" id="api-status-badge">
+          <span class="status-dot"></span>
+          <span id="api-status-text">Menghubungkan...</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Viewport -->
+  <main class="app-main">
+    <div class="container">
+      
+      <!-- Studio Header / Meta Strip -->
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Klasifikasi Citra Kendaraan</h1>
+          <p class="view-description">Pipeline inferensi deep learning berbasis MobileNetV3-Small untuk mendeteksi Mobil, Sepeda Motor, Bus, dan Truk.</p>
+        </div>
+        <div class="meta-tags">
+          <span class="meta-tag"><i class="fa-solid fa-cube"></i> MobileNetV3</span>
+          <span class="meta-tag"><i class="fa-solid fa-expand"></i> 128&times;128 px</span>
+          <span class="meta-tag"><i class="fa-solid fa-bolt"></i> PyTorch 2.x</span>
+        </div>
+      </div>
+
+      <!-- TAB 1: UPLOAD & INFERENCE -->
+      <section id="upload-tab" class="tab-pane active">
+        <div class="workspace-grid">
+          
+          <!-- Left Column: Input Source -->
+          <div class="panel input-panel">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="fa-regular fa-file-image"></i>
+                <span>Citra Input</span>
+              </div>
+              <button class="btn-text" id="clear-upload-btn" title="Reset gambar">
+                <i class="fa-solid fa-arrow-rotate-left"></i> Reset
+              </button>
+            </div>
+
+            <div class="panel-body">
+              <!-- Drop Zone -->
+              <div class="drop-zone" id="drop-zone">
+                <input type="file" id="file-input" accept="image/*" hidden>
+                
+                <div class="drop-zone-prompt" id="drop-zone-prompt">
+                  <div class="drop-icon">
+                    <i class="fa-solid fa-arrow-up-from-bracket"></i>
+                  </div>
+                  <div class="drop-text">
+                    <p class="drop-title">Pilih atau seret gambar ke sini</p>
+                    <p class="drop-subtitle">Mendukung format JPEG, PNG, WEBP</p>
+                  </div>
+                  <button type="button" class="btn btn-secondary" id="browse-btn">
+                    <i class="fa-regular fa-folder-open"></i> Telusuri Berkas
+                  </button>
+                </div>
+
+                <!-- Preview Area -->
+                <div class="preview-container hidden" id="preview-container">
+                  <img id="image-preview" src="" alt="Preview Citra">
+                  <div class="scan-line hidden" id="scan-line"></div>
+                  <div class="preview-meta-bar">
+                    <span class="file-name" id="preview-filename">image.jpg</span>
+                    <span class="file-size" id="preview-filesize">0 KB</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Test Presets -->
+              <div class="presets-section">
+                <span class="presets-label">Preset Uji Cepat:</span>
+                <div class="presets-row">
+                  <button class="sample-btn" data-type="car">
+                    <i class="fa-solid fa-car"></i> Mobil
+                  </button>
+                  <button class="sample-btn" data-type="motorcycle">
+                    <i class="fa-solid fa-motorcycle"></i> Motor
+                  </button>
+                  <button class="sample-btn" data-type="bus">
+                    <i class="fa-solid fa-bus"></i> Bus
+                  </button>
+                  <button class="sample-btn" data-type="truck">
+                    <i class="fa-solid fa-truck"></i> Truk
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-footer">
+              <button class="btn btn-primary btn-block" id="analyze-btn" disabled>
+                <i class="fa-solid fa-play"></i> Jalankan Inferensi
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Column: Inference Output -->
+          <div class="panel results-panel">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="fa-solid fa-chart-simple"></i>
+                <span>Hasil Klasifikasi</span>
+              </div>
+              <div class="latency-badge hidden" id="inference-time-badge">
+                <i class="fa-regular fa-clock"></i> <span id="inference-time">0</span> ms
+              </div>
+            </div>
+
+            <div class="panel-body">
+              <!-- Empty State -->
+              <div class="state-empty" id="results-empty">
+                <div class="empty-icon">
+                  <i class="fa-regular fa-circle-dot"></i>
+                </div>
+                <h4 class="empty-title">Menunggu Input Citra</h4>
+                <p class="empty-desc">Unggah foto kendaraan atau pilih preset uji di sebelah kiri untuk melihat hasil prediksi probabilitas dan kelas target.</p>
+              </div>
+
+              <!-- Loading State -->
+              <div class="state-loading hidden" id="results-loading">
+                <div class="spinner"></div>
+                <h4 class="loading-title">Menjalankan Forward Pass</h4>
+                <p class="loading-desc">Mengekstraksi representasi fitur pada backbone MobileNetV3...</p>
+              </div>
+
+              <!-- Results Active State -->
+              <div class="results-content hidden" id="results-content">
+                
+                <!-- Primary Classification Card -->
+                <div class="top-class-box" id="top-card">
+                  <div class="top-class-icon" id="top-icon-wrapper">
+                    <i class="fa-solid fa-car" id="top-icon"></i>
+                  </div>
+                  <div class="top-class-data">
+                    <div class="top-class-meta">
+                      <span class="meta-label">Prediksi Kelas Teratas</span>
+                      <span class="confidence-pill" id="top-confidence-tag">0.0%</span>
+                    </div>
+                    <h2 class="top-class-name" id="top-class-name">Mobil</h2>
+                    <div class="top-class-note" id="top-status-indicator">
+                      <i class="fa-solid fa-circle-check text-success"></i> Keyakinan Tinggi
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Probability Distribution -->
+                <div class="distribution-block">
+                  <div class="block-header">
+                    <span class="block-title">Distribusi Probabilitas (Softmax)</span>
+                  </div>
+                  <div class="prob-list" id="prob-list">
+                    <!-- Injected by JavaScript -->
+                  </div>
+                </div>
+
+                <!-- Diagnostics Specs -->
+                <div class="diagnostics-grid">
+                  <div class="diag-item">
+                    <span class="diag-label">Arsitektur</span>
+                    <span class="diag-val" id="res-arch">MobileNetV3</span>
+                  </div>
+                  <div class="diag-item">
+                    <span class="diag-label">Resolusi Input</span>
+                    <span class="diag-val" id="res-resolution">128 &times; 128</span>
+                  </div>
+                  <div class="diag-item">
+                    <span class="diag-label">Perangkat</span>
+                    <span class="diag-val" id="res-device">CPU</span>
+                  </div>
+                  <div class="diag-item">
+                    <span class="diag-label">Akurasi Uji</span>
+                    <span class="diag-val text-success" id="res-status">81.63%</span>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- TAB 2: LIVE CAMERA -->
+      <section id="webcam-tab" class="tab-pane">
+        <div class="workspace-grid webcam-workspace">
+          
+          <!-- Video Viewport Panel -->
+          <div class="panel video-panel">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="fa-solid fa-video"></i>
+                <span>Live Viewport</span>
+              </div>
+              <div class="panel-tools">
+                <button class="btn-icon" id="flip-camera-btn" title="Ganti Kamera">
+                  <i class="fa-solid fa-camera-rotate"></i>
+                </button>
+                <span class="stat-pill"><span id="live-fps">0</span> FPS</span>
+              </div>
+            </div>
+
+            <div class="video-container">
+              <video id="webcam-video" autoplay playsinline muted></video>
+              <canvas id="webcam-canvas" class="hidden"></canvas>
+              <canvas id="overlay-canvas"></canvas>
+
+              <!-- Placeholder when camera stopped -->
+              <div class="video-placeholder" id="webcam-placeholder">
+                <div class="placeholder-icon">
+                  <i class="fa-solid fa-video-slash"></i>
+                </div>
+                <h3>Kamera Dalam Keadaan Non-Aktif</h3>
+                <p>Nyalakan kamera untuk melakukan inferensi deteksi secara realtime frame-by-frame.</p>
+                <button class="btn btn-primary" id="start-webcam-btn">
+                  <i class="fa-solid fa-power-off"></i> Aktifkan Kamera
+                </button>
+              </div>
+
+              <!-- Live HUD Overlay -->
+              <div class="live-hud hidden" id="live-hud">
+                <div class="hud-topbar">
+                  <span class="live-indicator"><span class="rec-dot"></span> LIVE STREAM</span>
+                  <span class="hud-latency" id="hud-latency">
+                    <i class="fa-regular fa-clock"></i> <span id="live-latency">0</span> ms
+                  </span>
+                </div>
+
+                <div class="hud-reticle">
+                  <div class="corner c-tl"></div>
+                  <div class="corner c-tr"></div>
+                  <div class="corner c-bl"></div>
+                  <div class="corner c-br"></div>
+                </div>
+
+                <div class="hud-banner" id="hud-banner">
+                  <div class="banner-icon"><i class="fa-solid fa-car" id="hud-vehicle-icon"></i></div>
+                  <div class="banner-text">
+                    <div class="banner-class" id="hud-vehicle-name">Mendeteksi...</div>
+                    <div class="banner-conf" id="hud-vehicle-conf">Confidence: --%</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-footer video-footer">
+              <div class="footer-actions">
+                <button class="btn btn-danger hidden" id="stop-webcam-btn">
+                  <i class="fa-solid fa-stop"></i> Nonaktifkan
+                </button>
+                <button class="btn btn-secondary" id="snap-webcam-btn" disabled>
+                  <i class="fa-solid fa-camera"></i> Ambil Frame
+                </button>
+              </div>
+
+              <div class="footer-options">
+                <label class="switch-field">
+                  <input type="checkbox" id="auto-detect-toggle" checked>
+                  <span class="switch-control"></span>
+                  <span class="switch-text">Stream Otomatis</span>
+                </label>
+                <label class="switch-field">
+                  <input type="checkbox" id="audio-alert-toggle">
+                  <span class="switch-control"></span>
+                  <span class="switch-text">Peringatan Suara</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Feed & History Panel -->
+          <div class="panel stats-panel">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>Probabilitas Realtime</span>
+              </div>
+              <span class="stat-pill" id="detection-count-badge">0 Deteksi</span>
+            </div>
+
+            <div class="panel-body">
+              <!-- Live Probability Breakdown -->
+              <div class="live-probabilities">
+                <div class="prob-list" id="live-prob-list">
+                  <div class="prob-item">
+                    <div class="prob-info">
+                      <span class="prob-name"><i class="fa-solid fa-car text-blue"></i> Mobil</span>
+                      <span class="prob-pct">0%</span>
+                    </div>
+                    <div class="prob-bar-bg"><div class="prob-bar-fill fill-blue" style="width: 0%"></div></div>
+                  </div>
+                  <div class="prob-item">
+                    <div class="prob-info">
+                      <span class="prob-name"><i class="fa-solid fa-motorcycle text-emerald"></i> Sepeda Motor</span>
+                      <span class="prob-pct">0%</span>
+                    </div>
+                    <div class="prob-bar-bg"><div class="prob-bar-fill fill-emerald" style="width: 0%"></div></div>
+                  </div>
+                  <div class="prob-item">
+                    <div class="prob-info">
+                      <span class="prob-name"><i class="fa-solid fa-bus text-amber"></i> Bus</span>
+                      <span class="prob-pct">0%</span>
+                    </div>
+                    <div class="prob-bar-bg"><div class="prob-bar-fill fill-amber" style="width: 0%"></div></div>
+                  </div>
+                  <div class="prob-item">
+                    <div class="prob-info">
+                      <span class="prob-name"><i class="fa-solid fa-truck text-purple"></i> Truk</span>
+                      <span class="prob-pct">0%</span>
+                    </div>
+                    <div class="prob-bar-bg"><div class="prob-bar-fill fill-purple" style="width: 0%"></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Realtime Event History -->
+              <div class="history-block">
+                <div class="history-top">
+                  <span class="block-title">Log Deteksi Frame</span>
+                  <button class="btn-text btn-xs" id="clear-history-btn">Bersihkan</button>
+                </div>
+                <div class="history-list" id="history-list">
+                  <div class="history-empty">Belum ada aktivitas frame. Jalankan kamera untuk memulai log.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- TAB 3: MODEL EVALUATION & METRICS -->
+      <section id="metrics-tab" class="tab-pane">
+        <div class="metrics-workspace">
+          
+          <!-- Key Metrics Grid -->
+          <div class="metrics-cards-row">
+            <div class="stat-card">
+              <span class="stat-label">Akurasi Uji (Accuracy)</span>
+              <div class="stat-val" id="metric-acc">81.63%</div>
+              <span class="stat-sub">3.463 citra uji acak</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Presisi Rata-Rata (Precision)</span>
+              <div class="stat-val" id="metric-prec">81.70%</div>
+              <span class="stat-sub">Macro weighted average</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Daya Ingat (Recall)</span>
+              <div class="stat-val" id="metric-rec">81.64%</div>
+              <span class="stat-sub">Sensitivitas per-kelas</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Skor F1 Gabungan (F1-Score)</span>
+              <div class="stat-val" id="metric-f1">81.64%</div>
+              <span class="stat-sub">Harmonic mean balance</span>
+            </div>
+          </div>
+
+          <!-- Per-Class Metrics Table -->
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="fa-solid fa-table-list"></i>
+                <span>Evaluasi Performa Berdasarkan Kelas Kendaraan</span>
+              </div>
+            </div>
+            <div class="panel-body no-padding">
+              <div class="table-container">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Kelas Kendaraan</th>
+                      <th>Precision</th>
+                      <th>Recall</th>
+                      <th>F1-Score</th>
+                      <th>Karakteristik Deteksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="table-class"><i class="fa-solid fa-car text-blue"></i> Mobil (Car)</span></td>
+                      <td><code>76.02%</code></td>
+                      <td><code>77.25%</code></td>
+                      <td><code>76.63%</code></td>
+                      <td>Sedan, SUV, Hatchback, MPV</td>
+                    </tr>
+                    <tr>
+                      <td><span class="table-class"><i class="fa-solid fa-motorcycle text-emerald"></i> Sepeda Motor</span></td>
+                      <td><code>92.73%</code></td>
+                      <td><code>95.84%</code></td>
+                      <td><code>94.26%</code></td>
+                      <td>Motor bebek, matic, sport (Akurasi Tertinggi)</td>
+                    </tr>
+                    <tr>
+                      <td><span class="table-class"><i class="fa-solid fa-bus text-amber"></i> Bus</span></td>
+                      <td><code>87.53%</code></td>
+                      <td><code>81.87%</code></td>
+                      <td><code>84.61%</code></td>
+                      <td>Bus antar kota, pariwisata, medium bus</td>
+                    </tr>
+                    <tr>
+                      <td><span class="table-class"><i class="fa-solid fa-truck text-purple"></i> Truk (Truck)</span></td>
+                      <td><code>70.53%</code></td>
+                      <td><code>71.59%</code></td>
+                      <td><code>71.06%</code></td>
+                      <td>Truk box, engkel, dump truck, kontainer</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Architecture & Training Details -->
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="fa-solid fa-microchip"></i>
+                <span>Spesifikasi Pipeline &amp; Arsitektur Model</span>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="specs-grid">
+                <div class="spec-card">
+                  <div class="spec-num">01</div>
+                  <h4>Pre-processing &amp; Normalisasi</h4>
+                  <p>Citra di-resize ke resolusi <code>128 &times; 128</code> piksel RGB dan dinormalisasi menggunakan statistik ImageNet: mean <code>[0.485, 0.456, 0.406]</code> dan std <code>[0.229, 0.224, 0.225]</code>.</p>
+                </div>
+                <div class="spec-card">
+                  <div class="spec-num">02</div>
+                  <h4>Backbone MobileNetV3-Small</h4>
+                  <p>Arsitektur convolution lightweight dengan inverted residual blocks dan squeeze-and-excitation layers. Menghasilkan feature map 576 dimensi dengan latensi komputasi rendah.</p>
+                </div>
+                <div class="spec-card">
+                  <div class="spec-num">03</div>
+                  <h4>Classifier Head</h4>
+                  <p>Linear(576 &rarr; 256) &rarr; BatchNorm1d &rarr; Hardswish &rarr; Dropout(0.2) &rarr; Linear(256 &rarr; 128) &rarr; BatchNorm1d &rarr; Hardswish &rarr; Dropout(0.1) &rarr; Linear(128 &rarr; 4).</p>
+                </div>
+                <div class="spec-card">
+                  <div class="spec-num">04</div>
+                  <h4>Optimizer &amp; Loss Function</h4>
+                  <p>Dilatih menggunakan optimizer AdamW dengan CrossEntropyLoss, weight decay 1e-4, serta learning rate scheduling Cosine Annealing untuk stabilitas konvergensi.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- App Footer -->
+  <footer class="app-footer">
+    <div class="container footer-content">
+      <div class="footer-left">
+        <span>&copy; 2026 <strong>VisionStudio</strong> &bull; Deteksi Kendaraan Semester 5 USM</span>
+      </div>
+      <div class="footer-right">
+        <span class="tech-chip"><i class="fa-brands fa-python"></i> PyTorch</span>
+        <span class="tech-chip"><i class="fa-solid fa-server"></i> Flask REST API</span>
+        <span class="tech-chip"><i class="fa-brands fa-js"></i> Vanilla JS</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

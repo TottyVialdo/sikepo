@@ -1,0 +1,17 @@
+RINGKASAN HASIL CNN
+==================================================
+
+Accuracy    : 81% (81.63%)
+Precision   : 81% (81.70%)
+Recall      : 81% (81.64%)
+F1-Score    : 81% (81.64%)
+
+Training samples: 13,849
+Testing samples: 3,463
+Epochs trained: 40
+
+Confusion Matrix:
+[[669  37  19 141]
+ [ 28 829   2   6]
+ [ 40   5 709 112]
+ [143  23  80 620]]
